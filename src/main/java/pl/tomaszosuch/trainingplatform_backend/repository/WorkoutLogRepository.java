@@ -1,6 +1,7 @@
 package pl.tomaszosuch.trainingplatform_backend.repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,6 +17,18 @@ import pl.tomaszosuch.trainingplatform_backend.entity.WorkoutLog;
 public interface WorkoutLogRepository extends JpaRepository<WorkoutLog, Long>, JpaSpecificationExecutor<WorkoutLog> {
 
     boolean existsByCategoryId(Long categoryId);
+
+    @Query("""
+            SELECT l FROM WorkoutLog l
+            JOIN FETCH l.category
+            WHERE l.user.id IN :userIds
+              AND l.performedDate >= :from
+              AND l.performedDate <= :to
+            ORDER BY l.performedDate ASC, l.performedTime ASC NULLS LAST, l.id ASC
+            """)
+    List<WorkoutLog> findForOverview(@Param("userIds") Collection<Long> userIds,
+                                     @Param("from") LocalDate from,
+                                     @Param("to") LocalDate to);
 
     @Modifying(flushAutomatically = true)
     @Query("UPDATE WorkoutLog l SET l.plan = null WHERE l.plan.id = :planId")
