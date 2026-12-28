@@ -2,6 +2,7 @@ package pl.tomaszosuch.trainingplatform_backend.repository;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,6 +21,19 @@ public interface TrainingPlanRepository extends JpaRepository<TrainingPlan, Long
     List<TrainingPlan> findByUserIdAndPlannedDateBetweenOrderByPlannedDateAsc(Long userId, LocalDate startDate, LocalDate endDate);
 
     boolean existsByCategoryId(Long categoryId);
+
+    @Query("""
+            SELECT p FROM TrainingPlan p
+            JOIN FETCH p.category
+            LEFT JOIN FETCH p.createdBy
+            WHERE p.user.id IN :userIds
+              AND p.plannedDate >= :from
+              AND p.plannedDate <= :to
+            ORDER BY p.plannedDate ASC, p.plannedTime ASC NULLS LAST, p.id ASC
+            """)
+    List<TrainingPlan> findForOverview(@Param("userIds") Collection<Long> userIds,
+                                       @Param("from") LocalDate from,
+                                       @Param("to") LocalDate to);
 
     @Query("""
             SELECT p.status AS status,
